@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Bitácora personal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EEF1EC;
+    --paper-raised:#F7F9F5;
+    --ink:#20281F;
+    --ink-soft:#5B6459;
+    --line:#CBD2C3;
+    --habit:#3E7C59;
+    --habit-soft:#DCEAE1;
+    --budget:#B5533C;
+    --budget-soft:#F3E1DB;
+    --goal:#2A5C8A;
+    --goal-soft:#DCE7F0;
+    --job:#8B6D3F;
+    --job-soft:#EFE6D6;
+    --radius:6px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .page{max-width:1080px;margin:0 auto;padding:28px 20px 60px;}
+
+  .masthead{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:14px;
+    margin-bottom:24px;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .masthead h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(28px,4vw,40px);
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+  }
+  .masthead .subtitle{
+    color:var(--ink-soft);
+    font-size:14px;
+    margin:0;
+  }
+  .masthead .date{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--ink-soft);
+    text-align:right;
+  }
+  .masthead .date strong{color:var(--ink);}
+
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+  }
+  @media (max-width:760px){ .grid{grid-template-columns:1fr;} }
+
+  .card{
+    position:relative;
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:20px 22px 20px 40px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    min-height:220px;
+  }
+  .card::before{
+    content:attr(data-tab);
+    position:absolute;
+    top:16px;
+    left:-1px;
+    writing-mode:vertical-rl;
+    transform:rotate(180deg);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:#fff;
+    padding:10px 5px;
+    border-radius:0 4px 4px 0;
+  }
+  .card--habits::before{background:var(--habit);}
+  .card--budget::before{background:var(--budget);}
+  .card--goals::before{background:var(--goal);}
+  .card--jobs::before{background:var(--job);}
+
+  .card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+  .card-head h2{
+    font-family:'Fraunces', serif;
+    font-size:19px;
+    font-weight:600;
+    margin:0;
+  }
+  .card-head .stat{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+
+  /* HABITS */
+  .habit-header-row{display:grid;grid-template-columns:1fr repeat(7,20px);gap:6px;align-items:center;}
+  .habit-header-row .dlabel{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    color:var(--ink-soft);
+    text-align:center;
+  }
+  .habit-row{display:grid;grid-template-columns:1fr repeat(7,20px);gap:6px;align-items:center;}
+  .habit-row .name{font-size:13.5px;}
+  .habit-row .streak{font-family:'IBM Plex Mono', monospace;font-size:10.5px;color:var(--habit);}
+  .box{
+    width:20px;height:20px;border-radius:4px;
+    border:1.5px solid var(--line);
+    background:transparent;
+    cursor:pointer;
+    display:block;
+  }
+  .box.checked{background:var(--habit);border-color:var(--habit);}
+
+  /* BUDGET */
+  .budget-summary{
+    display:flex;justify-content:space-between;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    background:var(--budget-soft);
+    padding:8px 10px;
+    border-radius:4px;
+  }
+  .budget-summary b{font-size:15px;}
+  .cat-row{display:flex;flex-direction:column;gap:3px;}
+  .cat-row .cat-top{display:flex;justify-content:space-between;font-size:13px;}
+  .cat-row .cat-top .amt{font-family:'IBM Plex Mono', monospace;font-size:11.5px;color:var(--ink-soft);}
+  .bar-track{height:7px;background:var(--line);border-radius:4px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:4px;}
+
+  /* GOALS */
+  .goal{display:flex;flex-direction:column;gap:4px;}
+  .goal-top{display:flex;justify-content:space-between;font-size:13.5px;}
+  .goal-top .due{font-family:'IBM Plex Mono', monospace;font-size:11px;color:var(--ink-soft);}
+  .goal .bar-fill{background:var(--goal);}
+
+  /* JOBS */
+  .job-row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:8px 0;border-bottom:1px dashed var(--line);
+    font-size:13px;
+  }
+  .job-row:last-child{border-bottom:none;}
+  .job-row .who{display:flex;flex-direction:column;}
+  .job-row .who .role{color:var(--ink-soft);font-size:11.5px;}
+  .pill{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    padding:3px 8px;
+    border-radius:20px;
+    white-space:nowrap;
+  }
+  .pill.aplicado{background:var(--job-soft);color:var(--job);}
+  .pill.entrevista{background:var(--goal-soft);color:var(--goal);}
+  .pill.oferta{background:var(--habit-soft);color:var(--habit);}
+  .pill.rechazado{background:var(--budget-soft);color:var(--budget);}
+
+  .add-row{
+    display:flex;gap:6px;margin-top:2px;
+  }
+  .add-row input, .add-row select{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:12.5px;
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:6px 8px;
+    background:#fff;
+    flex:1;
+    min-width:0;
+  }
+  .add-row button{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:12.5px;
+    border:none;
+    border-radius:4px;
+    padding:6px 12px;
+    cursor:pointer;
+    color:#fff;
+    white-space:nowrap;
+  }
+  .card--habits .add-row button{background:var(--habit);}
+  .card--goals .add-row button{background:var(--goal);}
+  .card--jobs .add-row button{background:var(--job);}
+
+  footer{
+    margin-top:28px;
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:12px;color:var(--ink-soft);
+    flex-wrap:wrap;gap:8px;
+  }
+  footer button{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    background:none;
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:6px 10px;
+    cursor:pointer;
+    color:var(--ink-soft);
+  }
+  footer button:hover{border-color:var(--ink-soft);color:var(--ink);}
+
+  .empty{font-size:12.5px;color:var(--ink-soft);font-style:italic;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="masthead">
+    <div>
+      <h1>Bitácora personal</h1>
+      <p class="subtitle">Hábitos, presupuesto, metas y búsqueda de empleo — todo en un solo lugar.</p>
+    </div>
+    <div class="date" id="today-label"></div>
+  </div>
+
+  <div class="grid">
+
+    <section class="card card--habits" data-tab="Hábitos">
+      <div class="card-head">
+        <h2>Hábitos</h2>
+        <span class="stat" id="habit-stat"></span>
+      </div>
+      <div id="habit-header" class="habit-header-row"></div>
+      <div id="habit-list"></div>
+      <div class="add-row">
+        <input id="habit-input" type="text" placeholder="Nuevo hábito…" maxlength="40">
+        <button onclick="addHabit()">Añadir</button>
+      </div>
+    </section>
+
+    <section class="card card--budget" data-tab="Presupuesto">
+      <div class="card-head">
+        <h2>Presupuesto</h2>
+        <span class="stat" id="budget-stat"></span>
+      </div>
+      <div class="budget-summary" id="budget-summary"></div>
+      <div id="budget-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </section>
+
+    <section class="card card--goals" data-tab="Metas">
+      <div class="card-head">
+        <h2>Metas</h2>
+        <span class="stat" id="goal-stat"></span>
+      </div>
+      <div id="goal-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div class="add-row">
+        <input id="goal-input" type="text" placeholder="Nueva meta…" maxlength="40">
+        <button onclick="addGoal()">Añadir</button>
+      </div>
+    </section>
+
+    <section class="card card--jobs" data-tab="Empleo">
+      <div class="card-head">
+        <h2>Búsqueda de empleo</h2>
+        <span class="stat" id="job-stat"></span>
+      </div>
+      <div id="job-list"></div>
+      <div class="add-row">
+        <input id="job-input" type="text" placeholder="Empresa — puesto" maxlength="50">
+        <select id="job-status">
+          <option value="aplicado">Aplicado</option>
+          <option value="entrevista">Entrevista</option>
+          <option value="oferta">Oferta</option>
+          <option value="rechazado">Rechazado</option>
+        </select>
+        <button onclick="addJob()">Añadir</button>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    <span id="save-state">Los cambios se guardan automáticamente.</span>
+    <button onclick="resetData()">Restablecer datos de ejemplo</button>
+  </footer>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'panel-personal-data';
+const DAY_LABELS = ['L','M','X','J','V','S','D'];
+let state = null;
+
+function isoDate(d){ return d.toISOString().slice(0,10); }
+function todayISO(){ return isoDate(new Date()); }
+
+// Monday-first list of the 7 dates for the current week
+function currentWeekDates(){
+  const now = new Date();
+  const dow = (now.getDay() + 6) % 7; // 0 = Monday
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - dow);
+  const dates = [];
+  for(let i=0;i<7;i++){
+    const d = new Date(monday);
+    d.setDate(monday.getDate()+i);
+    dates.push(isoDate(d));
+  }
+  return dates;
+}
+
+function currentStreak(history){
+  const set = new Set(history);
+  let streak = 0;
+  let cursor = new Date();
+  while(true){
+    const key = isoDate(cursor);
+    if(set.has(key)){
+      streak++;
+      cursor.setDate(cursor.getDate()-1);
+    } else break;
+  }
+  return streak;
+}
+
+function daysUntil(dateStr){
+  const target = new Date(dateStr+'T00:00:00');
+  const now = new Date();
+  now.setHours(0,0,0,0);
+  return Math.round((target-now)/86400000);
+}
+
+function sampleData(){
+  const week = currentWeekDates();
+  return {
+    habits: [
+      { id:'h1', name:'Meditar 10 min', history:[week[0],week[1],week[2]] },
+      { id:'h2', name:'Ejercicio', history:[week[0],week[2]] },
+      { id:'h3', name:'Leer 20 páginas', history:[week[0],week[1],week[2],week[3]] },
+      { id:'h4', name:'Beber 2L de agua', history:[week[1]] }
+    ],
+    budget: {
+      income: 2400,
+      categories: [
+        { name:'Vivienda', budgeted:900, spent:900 },
+        { name:'Comida', budgeted:400, spent:365 },
+        { name:'Transporte', budgeted:150, spent:98 },
+        { name:'Ocio', budgeted:200, spent:230 },
+        { name:'Ahorro', budgeted:400, spent:400 }
+      ]
+    },
+    goals: [
+      { id:'g1', name:'Ahorrar fondo de emergencia', progress:65, due: addDays(90) },
+      { id:'g2', name:'Correr 10K', progress:40, due: addDays(45) },
+      { id:'g3', name:'Terminar curso de diseño', progress:20, due: addDays(20) }
+    ],
+    jobs: [
+      { id:'j1', company:'Nimbus Analytics', role:'Analista de datos', status:'entrevista', date: addDays(-3) },
+      { id:'j2', company:'Estudio Vela', role:'Diseñador UX', status:'aplicado', date: addDays(-7) },
+      { id:'j3', company:'Rioverde Software', role:'Product Manager', status:'oferta', date: addDays(-12) },
+      { id:'j4', company:'Cordillera Tech', role:'Analista de datos', status:'rechazado', date: addDays(-20) }
+    ]
+  };
+}
+
+function addDays(n){
+  const d = new Date();
+  d.setDate(d.getDate()+n);
+  return isoDate(d);
+}
+
+async function loadState(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if(res && res.value){
+      state = JSON.parse(res.value);
+      return;
+    }
+  }catch(e){ /* no existing data */ }
+  state = sampleData();
+  await saveState();
+}
+
+async function saveState(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
+    document.getElementById('save-state').textContent = 'Guardado ✓';
+    setTimeout(()=>{document.getElementById('save-state').textContent='Los cambios se guardan automáticamente.';},1200);
+  }catch(e){
+    document.getElementById('save-state').textContent = 'No se pudo guardar. Tus cambios se mantienen en esta sesión.';
+  }
+}
+
+async function resetData(){
+  state = sampleData();
+  await saveState();
+  renderAll();
+}
+
+/* ---------- HABITS ---------- */
+function renderHabits(){
+  const week = currentWeekDates();
+  const header = document.getElementById('habit-header');
+  header.innerHTML = '<div></div>' + DAY_LABELS.map(l=>`<div class="dlabel">${l}</div>`).join('');
+
+  const list = document.getElementById('habit-list');
+  if(state.habits.length===0){
+    list.innerHTML = '<p class="empty">Aún no hay hábitos. Añade uno abajo.</p>';
+  } else {
+    list.innerHTML = state.habits.map(h=>{
+      const boxes = week.map(dateStr=>{
+        const checked = h.history.includes(dateStr);
+        return `<div class="box ${checked?'checked':''}" onclick="toggleHabit('${h.id}','${dateStr}')"></div>`;
+      }).join('');
+      return `<div class="habit-row">
+        <div class="name">${escapeHtml(h.name)}<div class="streak">racha: ${currentStreak(h.history)} día(s)</div></div>
+        ${boxes}
+      </div>`;
+    }).join('');
+  }
+
+  const doneToday = state.habits.filter(h=>h.history.includes(todayISO())).length;
+  document.getElementById('habit-stat').textContent = `${doneToday}/${state.habits.length} hoy`;
+}
+
+function toggleHabit(id, dateStr){
+  const h = state.habits.find(x=>x.id===id);
+  const idx = h.history.indexOf(dateStr);
+  if(idx>-1) h.history.splice(idx,1); else h.history.push(dateStr);
+  saveState();
+  renderHabits();
+}
+
+function addHabit(){
+  const input = document.getElementById('habit-input');
+  const name = input.value.trim();
+  if(!name) return;
+  state.habits.push({ id:'h'+Date.now(), name, history:[] });
+  input.value='';
+  saveState();
+  renderHabits();
+}
+
+/* ---------- BUDGET ---------- */
+function renderBudget(){
+  const b = state.budget;
+  const totalSpent = b.categories.reduce((s,c)=>s+c.spent,0);
+  const totalBudgeted = b.categories.reduce((s,c)=>s+c.budgeted,0);
+  const remaining = b.income - totalSpent;
+
+  document.getElementById('budget-summary').innerHTML = `
+    <span>Ingreso: <b>$${b.income.toLocaleString()}</b></span>
+    <span>Gastado: <b>$${totalSpent.toLocaleString()}</b></span>
+    <span>Disponible: <b>$${remaining.toLocaleString()}</b></span>
+  `;
+  document.getElementById('budget-stat').textContent = `${Math.round(totalSpent/totalBudgeted*100)}% del presupuesto`;
+
+  document.getElementById('budget-list').innerHTML = b.categories.map(c=>{
+    const pct = Math.min(100, Math.round(c.spent/c.budgeted*100));
+    const over = c.spent > c.budgeted;
+    const color = over ? 'var(--budget)' : (pct>85 ? '#C99A3A' : 'var(--habit)');
+    return `<div class="cat-row">
+      <div class="cat-top"><span>${escapeHtml(c.name)}</span><span class="amt">$${c.spent} / $${c.budgeted}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color};"></div></div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- GOALS ---------- */
+function renderGoals(){
+  const list = document.getElementById('goal-list');
+  if(state.goals.length===0){
+    list.innerHTML = '<p class="empty">Aún no hay metas. Añade una abajo.</p>';
+  } else {
+    list.innerHTML = state.goals.map(g=>{
+      const d = daysUntil(g.due);
+      const dueLabel = d<0 ? `vencida hace ${Math.abs(d)}d` : (d===0 ? 'vence hoy' : `${d}d restantes`);
+      return `<div class="goal">
+        <div class="goal-top"><span>${escapeHtml(g.name)}</span><span class="due">${dueLabel}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${g.progress}%;"></div></div>
+      </div>`;
+    }).join('');
+  }
+  const avg = state.goals.length ? Math.round(state.goals.reduce((s,g)=>s+g.progress,0)/state.goals.length) : 0;
+  document.getElementById('goal-stat').textContent = state.goals.length ? `${avg}% promedio` : '';
+}
+
+function addGoal(){
+  const input = document.getElementById('goal-input');
+  const name = input.value.trim();
+  if(!name) return;
+  state.goals.push({ id:'g'+Date.now(), name, progress:0, due: addDays(30) });
+  input.value='';
+  saveState();
+  renderGoals();
+}
+
+/* ---------- JOBS ---------- */
+function renderJobs(){
+  const list = document.getElementById('job-list');
+  if(state.jobs.length===0){
+    list.innerHTML = '<p class="empty">Aún no hay postulaciones. Añade una abajo.</p>';
+  } else {
+    const sorted = [...state.jobs].sort((a,b)=> b.date.localeCompare(a.date));
+    list.innerHTML = sorted.map(j=>`
+      <div class="job-row">
+        <div class="who"><span>${escapeHtml(j.company)}</span><span class="role">${escapeHtml(j.role)} · ${j.date}</span></div>
+        <span class="pill ${j.status}">${statusLabel(j.status)}</span>
+      </div>
+    `).join('');
+  }
+  const activeCount = state.jobs.filter(j=>j.status==='aplicado'||j.status==='entrevista').length;
+  document.getElementById('job-stat').textContent = `${activeCount} en curso`;
+}
+
+function statusLabel(s){
+  return {aplicado:'Aplicado', entrevista:'Entrevista', oferta:'Oferta', rechazado:'Rechazado'}[s] || s;
+}
+
+function addJob(){
+  const input = document.getElementById('job-input');
+  const status = document.getElementById('job-status').value;
+  const raw = input.value.trim();
+  if(!raw) return;
+  let company = raw, role = '';
+  if(raw.includes('—')){ [company, role] = raw.split('—').map(s=>s.trim()); }
+  else if(raw.includes('-')){ [company, role] = raw.split('-').map(s=>s.trim()); }
+  state.jobs.push({ id:'j'+Date.now(), company, role: role || '—', status, date: todayISO() });
+  input.value='';
+  saveState();
+  renderJobs();
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function renderAll(){
+  renderHabits();
+  renderBudget();
+  renderGoals();
+  renderJobs();
+}
+
+(async function init(){
+  const now = new Date();
+  document.getElementById('today-label').innerHTML =
+    `<strong>${now.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'})}</strong>`;
+  await loadState();
+  renderAll();
+})();
+</script>
+</body>
+</html>
